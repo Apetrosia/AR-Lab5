@@ -120,6 +120,9 @@ public class ArPlacementController : MonoBehaviour
             if (touch.phase != UnityEngine.InputSystem.TouchPhase.Began) continue;
             if (IsPointerOverUI(touch.screenPosition)) continue;
 
+            // Тап по уже размещённому объекту — удаляем его, по пустому месту — ставим новый
+            if (TryDeleteAt(touch.screenPosition)) break;
+
             TryPlace(touch.screenPosition);
             break;
         }
@@ -135,6 +138,82 @@ public class ArPlacementController : MonoBehaviour
         EventSystem.current.RaycastAll(eventData, results);
 
         return results.Count > 0;
+    }
+
+    // Возвращает true, если тап попал в размещённый объект (тогда он удалён)
+    private bool TryDeleteAt(Vector2 screenPosition)
+    {
+        var camera = Camera.main;
+        if (camera == null || placed.Count == 0) return false;
+
+        GameObject target = null;
+        float bestDepth = float.MaxValue;
+
+        foreach (var obj in placed)
+        {
+            if (obj == null) continue;
+
+            var renderers = obj.GetComponentsInChildren<Renderer>();
+            foreach (var renderer in renderers)
+            {
+                if (!TryScreenRect(renderer.bounds, camera, out Rect rect, out float depth)) continue;
+                if (!rect.Contains(screenPosition)) continue;
+
+                if (depth < bestDepth)
+                {
+                    bestDepth = depth;
+                    target = obj;
+                }
+            }
+        }
+
+        if (target == null) return false;
+
+        placed.Remove(target);
+        Destroy(target);
+
+        PlacedCountChanged?.Invoke(placed.Count);
+        SetHint($"Объект удалён. Осталось: {placed.Count}");
+        return true;
+    }
+
+    // Экранный прямоугольник объекта + его глубина (для выбора ближайшего)
+    private static bool TryScreenRect(Bounds bounds, Camera camera, out Rect rect, out float depth)
+    {
+        const float padding = 24f; // px, чтобы попадать пальцем по мелкому объекту
+
+        Vector3 center = bounds.center;
+        Vector3 extents = bounds.extents;
+
+        float minX = float.MaxValue, minY = float.MaxValue;
+        float maxX = float.MinValue, maxY = float.MinValue;
+        depth = float.MaxValue;
+
+        for (int i = 0; i < 8; i++)
+        {
+            var corner = center + new Vector3(
+                (i & 1) == 0 ? -extents.x : extents.x,
+                (i & 2) == 0 ? -extents.y : extents.y,
+                (i & 4) == 0 ? -extents.z : extents.z);
+
+            Vector3 screen = camera.WorldToScreenPoint(corner);
+            if (screen.z <= 0f) continue; // за камерой
+
+            minX = Mathf.Min(minX, screen.x);
+            maxX = Mathf.Max(maxX, screen.x);
+            minY = Mathf.Min(minY, screen.y);
+            maxY = Mathf.Max(maxY, screen.y);
+            depth = Mathf.Min(depth, screen.z);
+        }
+
+        if (minX > maxX || minY > maxY || depth == float.MaxValue)
+        {
+            rect = default;
+            return false;
+        }
+
+        rect = Rect.MinMaxRect(minX - padding, minY - padding, maxX + padding, maxY + padding);
+        return true;
     }
 
     private void TryPlace(Vector2 screenPosition)
@@ -172,7 +251,7 @@ public class ArPlacementController : MonoBehaviour
         placed.Add(content);
         PlacedCountChanged?.Invoke(placed.Count);
 
-        SetHint($"Размещено: {placed.Count}. Тапните ещё раз, чтобы добавить");
+        SetHint($"Размещено: {placed.Count}. Тап по объекту — удалить, тап по пустому месту — добавить");
     }
 
     // Цвет метки хранится строкой '#RRGGBB' (выбирается при создании POI).

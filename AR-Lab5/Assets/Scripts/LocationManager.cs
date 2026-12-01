@@ -199,13 +199,16 @@ public class LocationManager : MonoBehaviour
         }
     }
 
-    public Poi AddPoiHere(string poiName = null, float radius = -1f, string contentId = "default")
+    public Poi AddPoiHere(string poiName = null, float radius = -1f, string contentId = null)
     {
         if (!IsReady)
         {
             Debug.LogWarning("Позиция ещё не определена.");
             return null;
         }
+
+        if (string.IsNullOrWhiteSpace(contentId) || contentId == "default")
+            contentId = "cube";
 
         var poi = new Poi
         {
@@ -214,7 +217,8 @@ public class LocationManager : MonoBehaviour
             lat = CurrentLat,
             lon = CurrentLon,
             radius = radius > 0 ? radius : defaultPoiRadius,
-            contentId = contentId
+            contentId = contentId,
+            color = RandomColorHex()
         };
 
         pois.Add(poi);
@@ -222,6 +226,17 @@ public class LocationManager : MonoBehaviour
         PoiAdded?.Invoke(poi);
         UpdateZone();
         return poi;
+    }
+
+    // Случайный цвет контента метки: свой для каждой POI, сохраняется в базе
+    private static string RandomColorHex()
+    {
+        float hue = UnityEngine.Random.value;
+        float saturation = UnityEngine.Random.Range(0.65f, 0.95f);
+        float value = UnityEngine.Random.Range(0.75f, 1f);
+
+        Color color = Color.HSVToRGB(hue, saturation, value);
+        return "#" + ColorUtility.ToHtmlStringRGB(color);
     }
 
     public void ClearAll()

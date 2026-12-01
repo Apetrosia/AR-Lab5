@@ -8,8 +8,9 @@ public class Poi
     public string name;
     public double lat;
     public double lon;
-    public float radius;      // метры
-    public string contentId;  // ключ привязанного контента (пригодится в части 2)
+    public float radius;      // пїЅпїЅпїЅпїЅпїЅ
+    public string contentId;  // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ 2)
+    public string color;      // пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ '#RRGGBB', пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
 }
 
 [Serializable]
@@ -21,7 +22,7 @@ public class PoiList
 public readonly struct PoiDistance
 {
     public readonly Poi poi;
-    public readonly double distance; // метры
+    public readonly double distance; // пїЅпїЅпїЅпїЅпїЅ
 
     public PoiDistance(Poi poi, double distance)
     {
