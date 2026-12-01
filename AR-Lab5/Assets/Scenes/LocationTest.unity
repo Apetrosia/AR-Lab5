@@ -1643,6 +1643,7 @@ GameObject:
   - component: {fileID: 790750301}
   - component: {fileID: 790750303}
   - component: {fileID: 790750302}
+  - component: {fileID: 1900000101}
   m_Layer: 0
   m_Name: LocationSystem
   m_TagString: Untagged
@@ -1680,7 +1681,7 @@ MonoBehaviour:
   editorProvider: {fileID: 790750301}
   deviceProvider: {fileID: 790750303}
   useMockProvider: 0
-  fallbackToMock: 1
+  fallbackToMock: 0
   updateInterval: 0.5
   visibilityRadius: 60
   nearestCount: 5
@@ -1701,7 +1702,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GpsLocationProvider
   desiredAccuracy: 10
   updateDistance: 1
-  initTimeout: 20
+  initTimeout: 45
+  maxFixAge: 15
+  retryInterval: 60
 --- !u!4 &790750304
 Transform:
   m_ObjectHideFlags: 0
@@ -3254,3 +3257,17 @@ SceneRoots:
   - {fileID: 790750304}
   - {fileID: 1202857064}
   - {fileID: 1218077606}
+--- !u!114 &1900000101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 790750300}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c7d8e9f0a1b24c3d8e5f6a7b8c9d0e1f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SceneNavigation
+  arSceneName: ARTest
+  mapSceneName: LocationTest
