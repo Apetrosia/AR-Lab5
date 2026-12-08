@@ -18,16 +18,28 @@ public class ArPlacementController : MonoBehaviour
 
     public event Action<string> HintChanged;
     public event Action<int> PlacedCountChanged;
+    public event Action<GameObject> SelectionChanged;
 
     public bool IsPlacementMode { get; private set; }
     public Poi ActivePoi { get; private set; }
     public int PlacedCount => placed.Count;
+    public GameObject SelectedObject { get; private set; }
+    public IReadOnlyList<GameObject> PlacedObjects => placed;
     public string Hint { get; private set; } = "Вне зоны размещения";
     public string Blocker { get; private set; } = string.Empty;
 
     private ARPlaneManager planeManager;
     private ARRaycastManager raycastManager;
     private readonly List<GameObject> placed = new List<GameObject>();
+    private readonly Dictionary<string, GameObject> lastPlacedByPoi = new Dictionary<string, GameObject>();
+    private readonly Dictionary<GameObject, string> placedPoiId = new Dictionary<GameObject, string>();
+
+    // Объект принадлежит активной POI (только с такими можно взаимодействовать)
+    private bool IsInActivePoi(GameObject obj)
+    {
+        if (obj == null || ActivePoi == null) return false;
+        return placedPoiId.TryGetValue(obj, out string poiId) && poiId == ActivePoi.id;
+    }
     private static readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
 
     private void Awake()
@@ -88,6 +100,10 @@ public class ArPlacementController : MonoBehaviour
         IsPlacementMode = true;
         SetPlaneDetection(true);
         SetHint($"Зона «{poi.name}»: наведите камеру на поверхность и тапните по плоскости");
+
+        // По умолчанию выбран последний созданный в этой POI объект
+        lastPlacedByPoi.TryGetValue(poi.id, out GameObject last);
+        SetSelected(last);
     }
 
     private void OnZoneExited(Poi poi)
@@ -95,6 +111,7 @@ public class ArPlacementController : MonoBehaviour
         ActivePoi = null;
         IsPlacementMode = false;
         SetPlaneDetection(false);
+        SetSelected(null);
         SetHint("Вне зоны размещения: размещение заблокировано");
     }
 
@@ -120,8 +137,8 @@ public class ArPlacementController : MonoBehaviour
             if (touch.phase != UnityEngine.InputSystem.TouchPhase.Began) continue;
             if (IsPointerOverUI(touch.screenPosition)) continue;
 
-            // Тап по уже размещённому объекту — удаляем его, по пустому месту — ставим новый
-            if (TryDeleteAt(touch.screenPosition)) break;
+            // Тап по уже размещённому объекту — делаем его активным, по пустому месту — ставим новый
+            if (TrySelectAt(touch.screenPosition)) break;
 
             TryPlace(touch.screenPosition);
             break;
@@ -140,8 +157,8 @@ public class ArPlacementController : MonoBehaviour
         return results.Count > 0;
     }
 
-    // Возвращает true, если тап попал в размещённый объект (тогда он удалён)
-    private bool TryDeleteAt(Vector2 screenPosition)
+    // Возвращает true, если тап попал в размещённый объект (тогда он выбран)
+    private bool TrySelectAt(Vector2 screenPosition)
     {
         var camera = Camera.main;
         if (camera == null || placed.Count == 0) return false;
@@ -152,6 +169,7 @@ public class ArPlacementController : MonoBehaviour
         foreach (var obj in placed)
         {
             if (obj == null) continue;
+            if (!IsInActivePoi(obj)) continue; // чужие POI не выбираем
 
             var renderers = obj.GetComponentsInChildren<Renderer>();
             foreach (var renderer in renderers)
@@ -169,16 +187,47 @@ public class ArPlacementController : MonoBehaviour
 
         if (target == null) return false;
 
-        placed.Remove(target);
-        Destroy(target);
+        // Повторный тап по активному объекту снимает выделение — активных нет
+        if (target == SelectedObject)
+        {
+            SetSelected(null);
+            SetHint("Выделение снято");
+            return true;
+        }
 
-        PlacedCountChanged?.Invoke(placed.Count);
-        SetHint($"Объект удалён. Осталось: {placed.Count}");
+        SetSelected(target);
+        SetHint("Объект выбран: кнопка «Удалить» под ним");
         return true;
     }
 
+    // ---------- Выбор и удаление ----------
+
+    public void SetSelected(GameObject obj)
+    {
+        if (obj != null && (!placed.Contains(obj) || !IsInActivePoi(obj))) obj = null;
+        if (SelectedObject == obj) return;
+
+        SelectedObject = obj;
+        SelectionChanged?.Invoke(obj);
+    }
+
+    // Удаляет выбранный объект (кнопка «Удалить» в вспомогательном UI)
+    public void DeleteSelected()
+    {
+        if (SelectedObject == null) return;
+
+        var target = SelectedObject;
+        placed.Remove(target);
+        placedPoiId.Remove(target);
+        Destroy(target);
+
+        SetSelected(null);
+        PlacedCountChanged?.Invoke(placed.Count);
+        SetHint($"Объект удалён. Осталось: {placed.Count}");
+    }
+
     // Экранный прямоугольник объекта + его глубина (для выбора ближайшего)
-    private static bool TryScreenRect(Bounds bounds, Camera camera, out Rect rect, out float depth)
+    public static bool TryScreenRect(Bounds bounds, Camera camera, out Rect rect, out float depth)
     {
         const float padding = 24f; // px, чтобы попадать пальцем по мелкому объекту
 
@@ -253,9 +302,14 @@ public class ArPlacementController : MonoBehaviour
             content.transform.position += Vector3.up * (position.y - bottomY + placementGap);
 
         placed.Add(content);
+        placedPoiId[content] = ActivePoi != null ? ActivePoi.id : string.Empty;
+
+        if (ActivePoi != null) lastPlacedByPoi[ActivePoi.id] = content;
+
+        SetSelected(content);
         PlacedCountChanged?.Invoke(placed.Count);
 
-        SetHint($"Размещено: {placed.Count}. Тап по объекту — удалить, тап по пустому месту — добавить");
+        SetHint($"Размещено: {placed.Count}. Тап по объекту — выбрать, по пустому месту — добавить");
     }
 
     // Цвет метки хранится строкой '#RRGGBB' (выбирается при создании POI).
@@ -300,6 +354,9 @@ public class ArPlacementController : MonoBehaviour
         }
 
         placed.Clear();
+        lastPlacedByPoi.Clear();
+        placedPoiId.Clear();
+        SetSelected(null);
         PlacedCountChanged?.Invoke(0);
         SetHint("Все объекты удалены");
     }

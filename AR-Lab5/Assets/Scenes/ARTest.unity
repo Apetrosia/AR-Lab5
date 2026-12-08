@@ -8346,6 +8346,7 @@ GameObject:
   - component: {fileID: 1900000006}
   - component: {fileID: 1900000007}
   - component: {fileID: 1900000008}
+  - component: {fileID: 1900000009}
   m_Layer: 0
   m_Name: LocationSystem
   m_TagString: Untagged
@@ -8449,7 +8450,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArPlacementController
   locationManager: {fileID: 1900000005}
   contentLibrary: {fileID: 1900000006}
-  placementOffset: 0.02
+  placementGap: 0.005
 --- !u!114 &1900000008
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8464,3 +8465,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArModeUI
   mockStepMeters: 10
   refreshInterval: 0.25
+--- !u!114 &1900000009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1900000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1b2c3d4e5f60718293a4b5c6d7e8f90, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ArOverlayUI
+  placement: {fileID: 1900000007}
+  locationManager: {fileID: 1900000005}
+  arrowSprite: {fileID: 21300000, guid: 49a85cbcaff8a0745a6c4a7110cf100a, type: 3}
+  edgePadding: 48
+  screenPadding: 24
