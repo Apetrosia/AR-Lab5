@@ -26,6 +26,7 @@ public class ArModeUI : MonoBehaviour
     private float refreshTimer;
     private Rect lastSafeArea;
 
+    // Находит сервисы, берёт системный шрифт и строит UI
     private void Awake()
     {
         locationManager = FindFirstObjectByType<LocationManager>();
@@ -43,6 +44,7 @@ public class ArModeUI : MonoBehaviour
         ApplySafeArea();
     }
 
+    // Прячет шаблонное меню AR, подписывается на события и обновляет экран
     private void Start()
     {
         SuppressTemplateUI();
@@ -60,12 +62,14 @@ public class ArModeUI : MonoBehaviour
         Refresh();
     }
 
+    // Отписка от событий при удалении
     private void OnDestroy()
     {
         if (placement != null) placement.HintChanged -= OnHintChanged;
         if (locationManager != null) locationManager.NearestUpdated -= OnNearest;
     }
 
+    // Раз в refreshInterval обновляет safe area, режим кнопок и тексты
     private void Update()
     {
         ApplySafeArea();
@@ -88,6 +92,7 @@ public class ArModeUI : MonoBehaviour
     // ---------- Safe area ----------
 
     // Внешний экран Fold 7: вырез камеры сверху, системные жесты снизу.
+    // Подгоняет корневой узел UI под Screen.safeArea (вырез и системные панели)
     private void ApplySafeArea()
     {
         if (safeAreaRoot == null) return;
@@ -105,6 +110,7 @@ public class ArModeUI : MonoBehaviour
     }
 
     // Шаблонное меню AR-шаблона не нужно: размещаем контент метки, а не префабы из меню.
+    // Отключает лишние компоненты AR-шаблона (меню спавна, coaching, debug)
     private void SuppressTemplateUI()
     {
         foreach (var behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -136,11 +142,13 @@ public class ArModeUI : MonoBehaviour
 
     // ---------- Данные ----------
 
+    // Показывает подсказку режима размещения
     private void OnHintChanged(string hint)
     {
         if (hintText != null) hintText.text = hint;
     }
 
+    // Перерисовывает список ближайших меток
     private void OnNearest(System.Collections.Generic.IReadOnlyList<PoiDistance> list)
     {
         if (nearestText == null) return;
@@ -154,6 +162,7 @@ public class ArModeUI : MonoBehaviour
         nearestText.text = sb.ToString();
     }
 
+    // Обновляет тексты статуса и надпись на кнопке источника координат
     private void Refresh()
     {
         if (locationManager == null) return;
@@ -181,6 +190,7 @@ public class ArModeUI : MonoBehaviour
 
     // ---------- Построение UI ----------
 
+    // Создаёт canvas и все элементы UI в рантайме
     private void BuildUI()
     {
         var canvasGO = new GameObject("ArModeCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -265,6 +275,7 @@ public class ArModeUI : MonoBehaviour
         Refresh();
     }
 
+    // Сдвигает эмуляцию на N/E метров и обновляет экран
     private void MoveMock(double north, double east)
     {
         if (mock == null) return;
@@ -272,6 +283,7 @@ public class ArModeUI : MonoBehaviour
         Refresh();
     }
 
+    // Создаёт пустой RectTransform-узел внутри parent
     private RectTransform CreateRect(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -279,6 +291,7 @@ public class ArModeUI : MonoBehaviour
         return (RectTransform)go.transform;
     }
 
+    // Создаёт полупрозрачную панель с заданными якорями, размером и цветом
     private RectTransform CreatePanel(string name, RectTransform parent, Vector2 anchorMin, Vector2 anchorMax,
         Vector2 pivot, Vector2 position, Vector2 size, Color color)
     {
@@ -295,6 +308,7 @@ public class ArModeUI : MonoBehaviour
         return rt;
     }
 
+    // Создаёт Text с системным шрифтом на всю площадь родителя
     private Text CreateText(string name, Transform parent, int fontSize, TextAnchor alignment, Color color)
     {
         var rt = CreateRect(name, parent);
@@ -315,6 +329,7 @@ public class ArModeUI : MonoBehaviour
         return text;
     }
 
+    // Создаёт кнопку для HorizontalLayoutGroup (размер задаёт ряд)
     private Button CreateButtonInRow(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
     {
         var rt = CreateRect("Btn_" + label, parent);
@@ -330,6 +345,7 @@ public class ArModeUI : MonoBehaviour
         return button;
     }
 
+    // Создаёт кнопку с фиксированными якорем, позицией и размером
     private Button CreateButtonAt(Transform parent, string label, Vector2 anchor, Vector2 position,
         Vector2 size, UnityEngine.Events.UnityAction onClick)
     {
@@ -351,6 +367,7 @@ public class ArModeUI : MonoBehaviour
         return button;
     }
 
+    // Добавляет подпись по центру кнопки
     private void AddLabel(RectTransform buttonRect, string label)
     {
         var text = CreateText("Label", buttonRect, 24, TextAnchor.MiddleCenter, Color.white);

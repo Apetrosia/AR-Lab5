@@ -1,5 +1,6 @@
 using System;
 
+// Геодезические расчёты: расстояния между координатами на поверхности Земли.
 public static class Geo
 {
     private const double EarthRadius = 6371000.0; // м

@@ -42,6 +42,7 @@ public class ArPlacementController : MonoBehaviour
     }
     private static readonly List<ARRaycastHit> hits = new List<ARRaycastHit>();
 
+    // Находит менеджеры AR и сцены, выключает поиск плоскостей до входа в зону
     private void Awake()
     {
         if (locationManager == null) locationManager = FindFirstObjectByType<LocationManager>();
@@ -59,16 +60,19 @@ public class ArPlacementController : MonoBehaviour
             Blocker = "нет ARRaycastManager";
     }
 
+    // Включает расширенный ввод касаний
     private void OnEnable()
     {
         EnhancedTouchSupport.Enable();
     }
 
+    // Выключает расширенный ввод касаний
     private void OnDisable()
     {
         EnhancedTouchSupport.Disable();
     }
 
+    // Подписка на события зон; если пользователь уже в зоне, сразу включает размещение
     private void Start()
     {
         if (locationManager == null)
@@ -85,6 +89,7 @@ public class ArPlacementController : MonoBehaviour
         if (locationManager.ActivePoi != null) OnZoneEntered(locationManager.ActivePoi);
     }
 
+    // Отписка от событий зон
     private void OnDestroy()
     {
         if (locationManager == null) return;
@@ -94,6 +99,7 @@ public class ArPlacementController : MonoBehaviour
 
     // ---------- Реакция на события LocationManager ----------
 
+    // Вход в зону: включает плоскости и размещение, выбирает последний объект этой POI
     private void OnZoneEntered(Poi poi)
     {
         ActivePoi = poi;
@@ -106,6 +112,7 @@ public class ArPlacementController : MonoBehaviour
         SetSelected(last);
     }
 
+    // Выход из зоны: выключает плоскости и размещение, снимает выбор
     private void OnZoneExited(Poi poi)
     {
         ActivePoi = null;
@@ -117,6 +124,7 @@ public class ArPlacementController : MonoBehaviour
 
     // ---------- Surface tracking ----------
 
+    // Включает/выключает поиск плоскостей и их отображение
     private void SetPlaneDetection(bool on)
     {
         if (planeManager == null) return;
@@ -127,6 +135,7 @@ public class ArPlacementController : MonoBehaviour
 
     // ---------- Размещение по тапу ----------
 
+    // Обрабатывает начало тапа: выбрать объект или поставить новый
     private void Update()
     {
         if (!IsPlacementMode) return;
@@ -157,7 +166,8 @@ public class ArPlacementController : MonoBehaviour
         return results.Count > 0;
     }
 
-    // Возвращает true, если тап попал в размещённый объект (тогда он выбран)
+    // Возвращает true, если тап попал в любой размещённый объект:
+    // свой объект — выбирается, чужой (другая POI) — просто гасит тап, без спавна и без выбора.
     private bool TrySelectAt(Vector2 screenPosition)
     {
         var camera = Camera.main;
@@ -169,7 +179,6 @@ public class ArPlacementController : MonoBehaviour
         foreach (var obj in placed)
         {
             if (obj == null) continue;
-            if (!IsInActivePoi(obj)) continue; // чужие POI не выбираем
 
             var renderers = obj.GetComponentsInChildren<Renderer>();
             foreach (var renderer in renderers)
@@ -187,6 +196,13 @@ public class ArPlacementController : MonoBehaviour
 
         if (target == null) return false;
 
+        // Объект чужой POI: тап съеден, новый объект не спавним и выбор не меняем
+        if (!IsInActivePoi(target))
+        {
+            SetHint("Это объект другой метки: взаимодействие только в своей зоне");
+            return true;
+        }
+
         // Повторный тап по активному объекту снимает выделение — активных нет
         if (target == SelectedObject)
         {
@@ -202,6 +218,7 @@ public class ArPlacementController : MonoBehaviour
 
     // ---------- Выбор и удаление ----------
 
+    // Делает объект активным (null — снять выделение); чужие POI и не-размещённые отбрасываются
     public void SetSelected(GameObject obj)
     {
         if (obj != null && (!placed.Contains(obj) || !IsInActivePoi(obj))) obj = null;
@@ -265,6 +282,7 @@ public class ArPlacementController : MonoBehaviour
         return true;
     }
 
+    // Ставит объект на плоскость через AR-рейкаст и делает его активным
     private void TryPlace(Vector2 screenPosition)
     {
         if (raycastManager == null)
@@ -330,6 +348,7 @@ public class ArPlacementController : MonoBehaviour
     }
 
     // Низ объекта в мире (по рендерерам), чтобы объект стоял на плоскости
+    // Проверка, что низ объекта в мире найден (используется для посадки на плоскость)
     private static bool TryGetBottomY(GameObject go, out float bottomY)
     {
         bottomY = 0f;
@@ -361,6 +380,7 @@ public class ArPlacementController : MonoBehaviour
         SetHint("Все объекты удалены");
     }
 
+    // Поворот объекта лицом к камере (только вокруг вертикали)
     private static Quaternion FaceCameraRotation()
     {
         var camera = Camera.main;
@@ -374,6 +394,7 @@ public class ArPlacementController : MonoBehaviour
             : Quaternion.identity;
     }
 
+    // Меняет текст подсказки и сообщает об этом UI
     private void SetHint(string hint)
     {
         Hint = hint;

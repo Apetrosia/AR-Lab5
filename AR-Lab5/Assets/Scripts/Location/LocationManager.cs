@@ -43,6 +43,7 @@ public class LocationManager : MonoBehaviour
     private bool hasPosition;          // хоть раз получали позицию
     private Coroutine initRoutine;
 
+    // Загружает метки из файла, чинит им цвета и выбирает источник координат
     private void Awake()
     {
         repository = new JsonPoiRepository();
@@ -51,6 +52,7 @@ public class LocationManager : MonoBehaviour
         provider = (Application.isEditor || useMockProvider) ? editorProvider : deviceProvider;
     }
 
+    // Запускает опрос источника и его инициализацию
     private void Start()
     {
         if (provider == null)
@@ -62,6 +64,7 @@ public class LocationManager : MonoBehaviour
         initRoutine = StartCoroutine(InitProvider(provider));
     }
 
+    // Бесконечный цикл опроса: раз в updateInterval обновляет позицию и зоны
     private IEnumerator PollLoop()
     {
         var wait = new WaitForSeconds(updateInterval);
@@ -72,6 +75,7 @@ public class LocationManager : MonoBehaviour
         }
     }
 
+    // Ждёт готовности источника; если GPS не поднялся — откат на кнопки
     private IEnumerator InitProvider(LocationProviderBase target)
     {
         IsReady = false;
@@ -98,8 +102,10 @@ public class LocationManager : MonoBehaviour
 
     // ---------- Переключение источника ----------
 
+    // Переключает источник координат (GPS <-> кнопки)
     public void ToggleMockMode() => SetMockMode(!IsMock);
 
+    // Включает/выключает режим кнопок и перезапускает нужный источник
     public void SetMockMode(bool mock)
     {
         if (mock == IsMock) return;
@@ -120,12 +126,14 @@ public class LocationManager : MonoBehaviour
         }
     }
 
+    // Прерывает текущую инициализацию источника, если она идёт
     private void StopInit()
     {
         if (initRoutine != null) StopCoroutine(initRoutine);
         initRoutine = null;
     }
 
+    // Делает источником эмуляцию и ставит её в последнюю известную точку
     private void ActivateMock()
     {
         provider = editorProvider;
@@ -140,6 +148,7 @@ public class LocationManager : MonoBehaviour
 
     // ---------- Основной цикл ----------
 
+    // Один шаг цикла: новая позиция, список ближайших, проверка зон
     private void Tick()
     {
         UpdatePosition();
@@ -147,6 +156,7 @@ public class LocationManager : MonoBehaviour
         UpdateZone();
     }
 
+    // Сглаживает координаты по последним samples и обновляет точность
     private void UpdatePosition()
     {
         samples.Enqueue((provider.Latitude, provider.Longitude));
@@ -160,6 +170,7 @@ public class LocationManager : MonoBehaviour
         hasPosition = true;
     }
 
+    // Возвращает n ближайших меток в пределах maxDistance, по возрастанию расстояния
     public List<PoiDistance> GetNearest(int n, double maxDistance)
     {
         var result = new List<PoiDistance>();
@@ -173,6 +184,7 @@ public class LocationManager : MonoBehaviour
         return result;
     }
 
+    // Вход/выход из зоны метки; выход с гистерезисом, чтобы не дёргался на границе
     private void UpdateZone()
     {
         if (ActivePoi != null)
@@ -200,6 +212,7 @@ public class LocationManager : MonoBehaviour
         }
     }
 
+    // Создаёт метку в текущей позиции и сохраняет её в файл
     public Poi AddPoiHere(string poiName = null, float radius = -1f, string contentId = null)
     {
         if (!IsReady)
@@ -256,6 +269,7 @@ public class LocationManager : MonoBehaviour
         return "#" + ColorUtility.ToHtmlStringRGB(color);
     }
 
+    // Удаляет все метки, выходит из активной зоны и сохраняет файл
     public void ClearAll()
     {
         if (ActivePoi != null)

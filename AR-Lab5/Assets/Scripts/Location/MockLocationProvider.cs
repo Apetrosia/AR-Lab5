@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
+// Эмуляция координат для редактора: стартовая точка и сдвиг кнопками N/S/W/E.
 public class MockLocationProvider : LocationProviderBase
 {
     [SerializeField] private double startLatitude = 55.7558;
@@ -17,12 +18,14 @@ public class MockLocationProvider : LocationProviderBase
     public override float Accuracy => accuracy;
     public override string Status => "buttons";
 
+    // Инициализация мгновенная: ставим пользователя в стартовую точку
     public override IEnumerator Init()
     {
         if (!ready) ResetToStart();
         yield break;
     }
 
+    // Вернуть пользователя в стартовую точку и отметить источник готовым
     public void ResetToStart()
     {
         lat = startLatitude;

@@ -31,6 +31,7 @@ public class LocationDebugUI : MonoBehaviour
     private readonly Queue<string> log = new Queue<string>();
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    // Вешает обработчики на кнопки и скрывает панель N/S/W/E вне режима кнопок
     private void Awake()
     {
         sourceToggleButton.onClick.AddListener(locationManager.ToggleMockMode);
@@ -43,11 +44,13 @@ public class LocationDebugUI : MonoBehaviour
         mockControls.SetActive(Application.isEditor && mock != null);
     }
 
+    // Пишет в лог путь к файлу с метками
     private void Start()
     {
         Log("Storage: " + locationManager.StoragePath);
     }
 
+    // Подписка на события LocationManager
     private void OnEnable()
     {
         locationManager.ZoneEntered += OnEntered;
@@ -56,6 +59,7 @@ public class LocationDebugUI : MonoBehaviour
         locationManager.NearestUpdated += OnNearest;
     }
 
+    // Отписка от событий LocationManager
     private void OnDisable()
     {
         locationManager.ZoneEntered -= OnEntered;
@@ -64,10 +68,14 @@ public class LocationDebugUI : MonoBehaviour
         locationManager.NearestUpdated -= OnNearest;
     }
 
+    // Лог входа в зону метки
     private void OnEntered(Poi p) => Log($"ENTER zone: {p.name}");
+    // Лог выхода из зоны метки
     private void OnExited(Poi p) => Log($"EXIT zone: {p.name}");
+    // Лог создания новой метки
     private void OnAdded(Poi p) => Log($"ADDED: {p.name} r={p.radius:F0} m");
 
+    // Перерисовывает список ближайших меток
     private void OnNearest(IReadOnlyList<PoiDistance> list)
     {
         var sb = new StringBuilder("Nearest:\n");
@@ -77,6 +85,7 @@ public class LocationDebugUI : MonoBehaviour
         nearestText.text = sb.ToString();
     }
 
+    // Обновляет тексты статуса, источника и видимость панели кнопок
     private void Update()
     {
         sourceToggleLabel.text = locationManager.IsMock ? "Use GPS" : "Use buttons";
@@ -96,6 +105,7 @@ public class LocationDebugUI : MonoBehaviour
         statusText.text = sb.ToString();
     }
 
+    // Добавляет строку в лог на экране (последние 8 строк)
     private void Log(string msg)
     {
         log.Enqueue($"[{System.DateTime.Now:HH:mm:ss}] {msg}");
@@ -104,6 +114,7 @@ public class LocationDebugUI : MonoBehaviour
     }
 
     // Правый клик по заголовку компонента → Test Haversine
+    // Ручной тест формулы Haversine (контекстное меню компонента)
     [ContextMenu("Test Haversine")]
     private void TestHaversine()
     {

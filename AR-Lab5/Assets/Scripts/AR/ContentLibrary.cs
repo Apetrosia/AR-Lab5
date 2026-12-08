@@ -17,11 +17,13 @@ public class ContentLibrary : MonoBehaviour
     [SerializeField] private List<ContentEntry> entries = new List<ContentEntry>();
     [SerializeField] private float primitiveSize = 0.2f; // м
 
+    // Спавн контента без явного цвета: цвет берётся из записи каталога
     public GameObject Spawn(string contentId, Vector3 position, Quaternion rotation)
     {
         return Spawn(contentId, (Color?)null, position, rotation);
     }
 
+    // Спавн контента: префаб из каталога, иначе примитив нужного типа и цвета
     public GameObject Spawn(string contentId, Color? color, Vector3 position, Quaternion rotation)
     {
         var entry = Find(contentId);
@@ -33,6 +35,7 @@ public class ContentLibrary : MonoBehaviour
         return CreatePrimitive(contentId, position, rotation, finalColor);
     }
 
+    // Ищет запись каталога по contentId без учёта регистра
     private ContentEntry Find(string contentId)
     {
         if (entries == null) return null;
@@ -45,6 +48,7 @@ public class ContentLibrary : MonoBehaviour
         return null;
     }
 
+    // Создаёт примитив по имени contentId (cube/sphere/cylinder/capsule/quad) и красит его
     private GameObject CreatePrimitive(string contentId, Vector3 position, Quaternion rotation, Color color)
     {
         string id = (contentId ?? string.Empty).ToLowerInvariant();

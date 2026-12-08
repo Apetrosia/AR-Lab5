@@ -32,6 +32,7 @@ public class ArOverlayUI : MonoBehaviour
 
     private bool hasPlaneOnce;
 
+    // Находит компоненты сцены, берёт системный шрифт и строит вспомогательный UI
     private void Awake()
     {
         if (placement == null) placement = FindFirstObjectByType<ArPlacementController>();
@@ -48,6 +49,7 @@ public class ArOverlayUI : MonoBehaviour
         BuildUI();
     }
 
+    // Снимает подписку на кнопку, чтобы не оставалось висячих ссылок
     private void OnDestroy()
     {
         if (deleteRoot != null)
@@ -57,6 +59,7 @@ public class ArOverlayUI : MonoBehaviour
         }
     }
 
+    // Каждый кадр: сообщение о настройке + графика выбранного объекта
     private void Update()
     {
         UpdateScanMessage();
@@ -65,6 +68,7 @@ public class ArOverlayUI : MonoBehaviour
 
     // ---------- 1. Сообщение о процессе настройки/поиска ----------
 
+    // Решает, показывать ли «Настраиваю AR-сессию…» и «Ищу поверхности…»
     private void UpdateScanMessage()
     {
         if (scanPanel == null) return;
@@ -88,6 +92,7 @@ public class ArOverlayUI : MonoBehaviour
 
     // ---------- 2-4. Рамка, стрелка, кнопка удаления ----------
 
+    // Рамка и кнопка — только когда объект в кадре; иначе стрелка к нему
     private void UpdateSelectionGraphics()
     {
         var camera = Camera.main;
@@ -138,6 +143,7 @@ public class ArOverlayUI : MonoBehaviour
         SetActive(arrowRoot, false);
     }
 
+    // Скрывает рамку, стрелку и кнопку удаления
     private void HideSelectionGraphics()
     {
         SetActive(frameRoot, false);
@@ -145,12 +151,14 @@ public class ArOverlayUI : MonoBehaviour
         SetActive(deleteRoot, false);
     }
 
+    // Включает/выключает GameObject только при реальной смене состояния
     private static void SetActive(GameObject go, bool active)
     {
         if (go != null && go.activeSelf != active) go.SetActive(active);
     }
 
     // Прямоугольник объекта на экране (с запасом screenPadding)
+    // Экранный прямоугольник объекта и признак, что он виден на экране
     private bool TryGetScreenRect(GameObject obj, Camera camera, out Rect rect)
     {
         rect = default;
@@ -177,6 +185,7 @@ public class ArOverlayUI : MonoBehaviour
         return rect.xMax > 0f && rect.yMax > 0f && rect.xMin < Screen.width && rect.yMin < Screen.height;
     }
 
+    // Раскладывает 8 полосок рамки по четырём углам экранного прямоугольника
     private void UpdateFrame(Rect screenRect)
     {
         Rect local = screenRect; // работаем в пикселях экрана, размеры переводим в canvas
@@ -194,6 +203,7 @@ public class ArOverlayUI : MonoBehaviour
         SetBar(7, new Vector2(local.xMax - thickness, local.yMin), new Vector2(thickness, armLength));              // низ-право верт
     }
 
+    // Ставит одну полоску рамки по нижнему левому углу и размеру (пиксели)
     private void SetBar(int index, Vector2 bottomLeft, Vector2 size)
     {
         var bar = frameBars[index];
@@ -201,6 +211,7 @@ public class ArOverlayUI : MonoBehaviour
         bar.anchoredPosition = ToCanvas(bottomLeft + size * 0.5f);
     }
 
+    // Ставит кнопку «Удалить» под объектом, прижимая её к safe area
     private void UpdateDeleteButton(Rect screenRect)
     {
         var size = new Vector2(320f, 110f);
@@ -220,6 +231,7 @@ public class ArOverlayUI : MonoBehaviour
 
     private static Vector2 ScreenCenter => new Vector2(Screen.width, Screen.height) * 0.5f;
 
+    // Safe area экрана с запасным вариантом на весь экран
     private static Rect SafeRect()
     {
         Rect safe = Screen.safeArea;
@@ -228,11 +240,13 @@ public class ArOverlayUI : MonoBehaviour
     }
 
     // Перевод экранных пикселей в координаты canvas (центр экрана = ноль)
+    // Перевод экранных пикселей в координаты canvas (центр экрана = ноль)
     private Vector2 ToCanvas(Vector2 screenPoint)
     {
         return (screenPoint - ScreenCenter) / ScaleFactor;
     }
 
+    // Точка на границе прямоугольника в направлении dir, отступ inset
     // Точка на границе прямоугольника в направлении dir, отступ inset
     private static Vector2 PointOnBorder(Rect rect, Vector2 dir, float inset)
     {
@@ -253,6 +267,7 @@ public class ArOverlayUI : MonoBehaviour
 
     // ---------- Построение UI ----------
 
+    // Создаёт canvas и все элементы вспомогательного UI в рантайме
     private void BuildUI()
     {
         var canvasGO = new GameObject("ArOverlayCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -328,6 +343,7 @@ public class ArOverlayUI : MonoBehaviour
         deleteRoot.SetActive(false);
     }
 
+    // Создаёт RectTransform с якорем и точкой привязки в центре
     private RectTransform CreateRect(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform));
@@ -342,6 +358,7 @@ public class ArOverlayUI : MonoBehaviour
         return rt;
     }
 
+    // Создаёт Text на весь родитель с системным шрифтом
     private Text CreateText(string name, Transform parent, int fontSize, TextAnchor alignment, Color color)
     {
         var rt = CreateRect(name, parent);

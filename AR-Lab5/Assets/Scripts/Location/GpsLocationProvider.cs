@@ -67,6 +67,7 @@ public class GpsLocationProvider : LocationProviderBase
         }
     }
 
+    // Инициализация GPS: разрешения, старт сервиса, ожидание первого фикса
     public override IEnumerator Init()
     {
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -150,11 +151,14 @@ public class GpsLocationProvider : LocationProviderBase
     // Android может молча перестать присылать фиксы (сворачивание приложения,
     // энергосбережение, сбой провайдера). Тогда lastData просто замирает.
     // Сторож это ловит и перезапускает сервис.
+
+    // Стартовая задержка перезапуска (не меньше retryInterval, но не менее 10 с)
     private void Awake()
     {
         currentRestartDelay = Mathf.Max(10f, retryInterval);
     }
 
+    // Сторож: раз в секунду проверяет, что сервис жив и фиксы свежие
     private void Update()
     {
         if (!ready) return;
@@ -186,11 +190,13 @@ public class GpsLocationProvider : LocationProviderBase
 
     // Возврат из фона: Unity не перезапускает запрос обновлений сам,
     // поэтому после resume сервис надо поднять заново.
+    // Возврат из фона срабатывает как сигнал перезапустить сервис
     private void OnApplicationPause(bool paused)
     {
         if (!paused) StartCoroutine(RestartOnResume());
     }
 
+    // После resume ждёт два кадра (Android успевает остановить сервис) и перезапускает его
     private IEnumerator RestartOnResume()
     {
         yield return null;
@@ -202,6 +208,7 @@ public class GpsLocationProvider : LocationProviderBase
         staleSince = -1f;
     }
 
+    // Перезапуск сервиса локации: Stop + Start с текущими настройками
     private void RestartService(string reason)
     {
         Debug.Log("[GPS] перезапуск: " + reason);
@@ -229,6 +236,7 @@ public class GpsLocationProvider : LocationProviderBase
 
     private float lastRestartTime = -9999f;
 
+    // Останавливает сервис локации при выходе из приложения
     private void OnDestroy()
     {
         if (Input.location.status == LocationServiceStatus.Running ||
