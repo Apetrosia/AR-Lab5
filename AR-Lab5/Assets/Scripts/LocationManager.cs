@@ -47,6 +47,7 @@ public class LocationManager : MonoBehaviour
     {
         repository = new JsonPoiRepository();
         pois = repository.Load();
+        EnsurePoiColors();
         provider = (Application.isEditor || useMockProvider) ? editorProvider : deviceProvider;
     }
 
@@ -226,6 +227,22 @@ public class LocationManager : MonoBehaviour
         PoiAdded?.Invoke(poi);
         UpdateZone();
         return poi;
+    }
+
+    // Старым меткам без цвета назначаем цвет один раз и сохраняем: при повторном входе
+    // в POI объекты того же цвета, что и раньше.
+    private void EnsurePoiColors()
+    {
+        bool changed = false;
+
+        foreach (var poi in pois)
+        {
+            if (poi == null || !string.IsNullOrEmpty(poi.color)) continue;
+            poi.color = RandomColorHex();
+            changed = true;
+        }
+
+        if (changed) repository.Save(pois);
     }
 
     // Случайный цвет контента метки: свой для каждой POI, сохраняется в базе

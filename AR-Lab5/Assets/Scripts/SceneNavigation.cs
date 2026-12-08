@@ -1,13 +1,11 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Переходы между сценами по имени кнопки, без ручной привязки ссылок в инспекторе.
-// GoToAR... -> сцена AR, GoToMap... -> сцена карты.
+// ARTest — единственная сцена. Кнопки перехода по имени (GoToAR...) остались на случай
+// добавления других сцен, но карты больше нет.
 public class SceneNavigation : MonoBehaviour
 {
     [SerializeField] private string arSceneName = "ARTest";
-    [SerializeField] private string mapSceneName = "LocationTest";
 
     private void Awake()
     {
@@ -15,18 +13,14 @@ public class SceneNavigation : MonoBehaviour
         {
             if (button == null) continue;
 
-            string name = button.gameObject.name;
-
-            if (name.Contains("GoToAR"))
+            if (button.gameObject.name.Contains("GoToAR"))
                 button.onClick.AddListener(() => Load(arSceneName));
-            else if (name.Contains("GoToMap"))
-                button.onClick.AddListener(() => Load(mapSceneName));
         }
     }
 
     private static void Load(string sceneName)
     {
         if (string.IsNullOrEmpty(sceneName)) return;
-        SceneManager.LoadScene(sceneName);
+        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
     }
 }

@@ -1,15 +1,13 @@
 using System.Text;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using UnityEngine.XR.ARFoundation;
 
-// UI AR-режима: те же данные и кнопки, что в LocationTest, но без логов.
+// UI AR-режима: статус, ближайшие метки и кнопки без логов.
 // Раскладка адаптивная: масштаб по ширине экрана (Fold 7 outer 1080x2520 и т.п.)
 // + учёт safe area (вырез камеры, системные панели).
 public class ArModeUI : MonoBehaviour
 {
-    [SerializeField] private string mapSceneName = "LocationTest";
     [SerializeField] private float mockStepMeters = 10f;
     [SerializeField] private float refreshInterval = 0.25f;
 
@@ -203,7 +201,7 @@ public class ArModeUI : MonoBehaviour
         safeAreaRoot.offsetMin = Vector2.zero;
         safeAreaRoot.offsetMax = Vector2.zero;
 
-        // Статус — как в LocationTest, без логов
+        // Статус сверху слева, без логов
         var statusPanel = CreatePanel("Status", safeAreaRoot, new Vector2(0, 1), new Vector2(0, 1),
             new Vector2(0, 1), new Vector2(24, -24), new Vector2(680, 470), new Color(0, 0, 0, 0.55f));
         statusText = CreateText("StatusText", statusPanel, 26, TextAnchor.UpperLeft, Color.white);
@@ -233,8 +231,7 @@ public class ArModeUI : MonoBehaviour
         sourceToggleLabel = sourceButton.GetComponentInChildren<Text>();
 
         CreateButtonInRow(buttonRow, "Put POI here", () => locationManager?.AddPoiHere());
-        CreateButtonInRow(buttonRow, "Clear", () => locationManager?.ClearAll());
-        CreateButtonInRow(buttonRow, "Back to map", BackToMap);
+        CreateButtonInRow(buttonRow, "Clear", ClearAll);
 
         // Подсказка режима размещения: во всю ширину над кнопками
         var hintPanel = CreatePanel("Hint", safeAreaRoot, new Vector2(0, 0), new Vector2(1, 0),
@@ -260,16 +257,19 @@ public class ArModeUI : MonoBehaviour
         mockControls.SetActive(false);
     }
 
+    // Clear: убираем и метки, и все объекты на сцене
+    private void ClearAll()
+    {
+        if (placement != null) placement.ClearPlaced();
+        if (locationManager != null) locationManager.ClearAll();
+        Refresh();
+    }
+
     private void MoveMock(double north, double east)
     {
         if (mock == null) return;
         mock.MoveMeters(north, east);
         Refresh();
-    }
-
-    private void BackToMap()
-    {
-        if (!string.IsNullOrEmpty(mapSceneName)) SceneManager.LoadScene(mapSceneName);
     }
 
     private RectTransform CreateRect(string name, Transform parent)

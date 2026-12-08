@@ -14,7 +14,7 @@ public class ArPlacementController : MonoBehaviour
 {
     [SerializeField] private LocationManager locationManager;
     [SerializeField] private ContentLibrary contentLibrary;
-    [SerializeField] private float placementOffset = 0.02f; // м над плоскостью
+    [SerializeField] private float placementGap = 0.005f; // м, мелкий зазор над плоскостью
 
     public event Action<string> HintChanged;
     public event Action<int> PlacedCountChanged;
@@ -232,7 +232,7 @@ public class ArPlacementController : MonoBehaviour
         }
 
         var hit = hits[0];
-        Vector3 position = hit.pose.position + Vector3.up * placementOffset;
+        Vector3 position = hit.pose.position;
 
         string contentId = ActivePoi != null ? ActivePoi.contentId : "cube";
         Color color = ParseColor(ActivePoi != null ? ActivePoi.color : null,
@@ -247,6 +247,10 @@ public class ArPlacementController : MonoBehaviour
             SetHint("ContentLibrary не найден в сцене");
             return;
         }
+
+        // Поставить объект на плоскость, а не центром в неё: поднимаем на высоту низа
+        if (TryGetBottomY(content, out float bottomY))
+            content.transform.position += Vector3.up * (position.y - bottomY + placementGap);
 
         placed.Add(content);
         PlacedCountChanged?.Invoke(placed.Count);
@@ -271,7 +275,37 @@ public class ArPlacementController : MonoBehaviour
         return Color.cyan;
     }
 
-    private static Quaternion FaceCameraRotation()    {
+    // Низ объекта в мире (по рендерерам), чтобы объект стоял на плоскости
+    private static bool TryGetBottomY(GameObject go, out float bottomY)
+    {
+        bottomY = 0f;
+        bool found = false;
+
+        foreach (var renderer in go.GetComponentsInChildren<Renderer>())
+        {
+            float min = renderer.bounds.min.y;
+            if (!found || min < bottomY) bottomY = min;
+            found = true;
+        }
+
+        return found;
+    }
+
+    // Clear: удалить все размещённые объекты со сцены
+    public void ClearPlaced()
+    {
+        foreach (var obj in placed)
+        {
+            if (obj != null) Destroy(obj);
+        }
+
+        placed.Clear();
+        PlacedCountChanged?.Invoke(0);
+        SetHint("Все объекты удалены");
+    }
+
+    private static Quaternion FaceCameraRotation()
+    {
         var camera = Camera.main;
         if (camera == null) return Quaternion.identity;
 
